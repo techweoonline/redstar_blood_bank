@@ -1,6 +1,9 @@
 import { Suspense } from 'react'
-import { DonorsPage } from '@/views/DonorsPage'
 import { DonorCardSkeleton } from '@/components/donors/DonorCardSkeleton'
+import { DonorsPage } from '@/views/DonorsPage'
+import { prefetchDonorsData } from '@/server/prefetch'
+
+export const dynamic = 'force-dynamic'
 
 function DonorsFallback() {
   return (
@@ -15,10 +18,20 @@ function DonorsFallback() {
   )
 }
 
-export default function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const params = await searchParams
+  const initial = await prefetchDonorsData(params)
+
   return (
     <Suspense fallback={<DonorsFallback />}>
-      <DonorsPage />
+      <DonorsPage
+        initialFilters={initial?.filters}
+        initialPage={initial?.page}
+      />
     </Suspense>
   )
 }

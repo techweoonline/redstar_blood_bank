@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { getDonors } from '@/lib/api'
-import type { BloodGroup, Donor, DonorFilters } from '@/types/donor'
+import type { Donor, DonorFilters, PaginatedDonors } from '@/types/donor'
 
 const PAGE_SIZE = 6
 
@@ -13,7 +13,10 @@ export const defaultDonorFilters: DonorFilters = {
   sortBy: 'availability',
 }
 
-export function useDonorSearch(initialFilters?: Partial<DonorFilters>) {
+export function useDonorSearch(
+  initialFilters?: Partial<DonorFilters>,
+  initialPage?: PaginatedDonors | null
+) {
   const startingFilters: DonorFilters = {
     ...defaultDonorFilters,
     ...initialFilters,
@@ -22,14 +25,15 @@ export function useDonorSearch(initialFilters?: Partial<DonorFilters>) {
   const [filters, setFilters] = useState<DonorFilters>(startingFilters)
   const [appliedFilters, setAppliedFilters] =
     useState<DonorFilters>(startingFilters)
-  const [results, setResults] = useState<Donor[]>([])
-  const [page, setPage] = useState(1)
-  const [total, setTotal] = useState(0)
-  const [hasMore, setHasMore] = useState(false)
-  const [isSearching, setIsSearching] = useState(true)
+  const [results, setResults] = useState<Donor[]>(initialPage?.data ?? [])
+  const [page, setPage] = useState(initialPage?.page ?? 1)
+  const [total, setTotal] = useState(initialPage?.total ?? 0)
+  const [hasMore, setHasMore] = useState(initialPage?.hasMore ?? false)
+  const [isSearching, setIsSearching] = useState(!initialPage)
   const [isLoadingMore, setIsLoadingMore] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const requestIdRef = useRef(0)
+  const skipInitialFetch = useRef(Boolean(initialPage))
 
   const fetchPage = useCallback(
     async (next: DonorFilters, pageNumber: number, append: boolean) => {
@@ -81,6 +85,10 @@ export function useDonorSearch(initialFilters?: Partial<DonorFilters>) {
   )
 
   useEffect(() => {
+    if (skipInitialFetch.current) {
+      skipInitialFetch.current = false
+      return
+    }
     void fetchPage(appliedFilters, 1, false)
   }, [appliedFilters, fetchPage])
 

@@ -20,13 +20,27 @@ const fallbackGroups: BloodGroupStat[] = BLOOD_GROUPS.map((group) => ({
   count: 0,
 }))
 
-export function HomePage() {
-  const [stats, setStats] = useState<CommunityStats>(emptyStats)
-  const [bloodGroupStats, setBloodGroupStats] =
-    useState<BloodGroupStat[]>(fallbackGroups)
-  const [statsLoading, setStatsLoading] = useState(true)
+interface HomePageProps {
+  initialStats?: CommunityStats
+  initialBloodGroupStats?: BloodGroupStat[]
+}
+
+export function HomePage({
+  initialStats,
+  initialBloodGroupStats,
+}: HomePageProps) {
+  const hasInitial = initialStats != null && initialBloodGroupStats != null
+  const [stats, setStats] = useState<CommunityStats>(
+    initialStats ?? emptyStats
+  )
+  const [bloodGroupStats, setBloodGroupStats] = useState<BloodGroupStat[]>(
+    initialBloodGroupStats ?? fallbackGroups
+  )
+  const [statsLoading, setStatsLoading] = useState(!hasInitial)
 
   useEffect(() => {
+    if (hasInitial) return
+
     let cancelled = false
 
     async function load() {
@@ -53,7 +67,7 @@ export function HomePage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [hasInitial])
 
   return (
     <>

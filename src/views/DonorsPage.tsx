@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { DonorCard } from '@/components/donors/DonorCard'
 import { DonorCardSkeleton } from '@/components/donors/DonorCardSkeleton'
@@ -10,29 +10,26 @@ import { EmptyDonorsState } from '@/components/donors/EmptyDonorsState'
 import { Button } from '@/components/ui/button'
 import { useDonorSearch } from '@/hooks/useDonorSearch'
 import { isValidBloodGroup } from '@/lib/api'
-import type { Donor, DonorFilters } from '@/types/donor'
+import type { Donor, DonorFilters, PaginatedDonors } from '@/types/donor'
 
 function urlSyncKey(blood: string | null, availability: string | null) {
   return `${blood ?? ''}|${availability ?? ''}`
 }
 
-export function DonorsPage() {
+interface DonorsPageProps {
+  initialFilters?: DonorFilters
+  initialPage?: PaginatedDonors | null
+}
+
+export function DonorsPage({
+  initialFilters,
+  initialPage = null,
+}: DonorsPageProps) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   const bloodParam = searchParams?.get('bloodGroup') ?? null
   const availabilityParam = searchParams?.get('availability') ?? null
-
-  const initialFilters = useMemo(() => {
-    const next: Partial<DonorFilters> = {}
-    if (bloodParam && isValidBloodGroup(bloodParam)) {
-      next.bloodGroup = bloodParam
-    }
-    if (availabilityParam === 'available' || availabilityParam === 'all') {
-      next.availability = availabilityParam
-    }
-    return next
-  }, [bloodParam, availabilityParam])
 
   const {
     filters,
@@ -46,7 +43,7 @@ export function DonorsPage() {
     patchAndSearch,
     error,
     total,
-  } = useDonorSearch(initialFilters)
+  } = useDonorSearch(initialFilters, initialPage)
 
   const [selectedDonor, setSelectedDonor] = useState<Donor | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
